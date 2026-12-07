@@ -8,6 +8,7 @@ import Sales from './modules/Sales'
 const Accounting = lazy(() => import('./modules/Accounting'))
 const HR = lazy(() => import('./modules/HR'))
 const Marketing = lazy(() => import('./modules/Marketing'))
+const Owner = lazy(() => import('./modules/Owner'))
 
 type ProductStatus = 'active' | 'paused' | 'retired'
 type Product = {
@@ -25,6 +26,7 @@ type Department = { id: string; name: string }
 
 const productSelect = 'id,company_id,name,sku,description,base_unit,status,created_at,updated_at'
 const menu = [
+  { id: 'owner', label: 'Owner workspace', icon: 'dashboard' },
   { id: 'overview', label: 'Overview', icon: 'dashboard' },
   { id: 'products', label: 'Products', icon: 'inventory_2' },
   { id: 'production', label: 'Production', icon: 'factory' },
@@ -117,7 +119,7 @@ export default function App() {
   const canManageAccounting = owner || accountingManager
   const canManageHR = owner || hrManager
   const canManageMarketing = owner || marketingManager
-  const shownMenu = menu.filter((item) => item.id !== 'procurement' || procurementAllowed).filter((item) => item.id !== 'production' || canManageProduction).filter((item) => item.id !== 'sales' || canManageSales).filter((item) => item.id !== 'accounting' || canManageAccounting).filter((item) => item.id !== 'hr' || canManageHR).filter((item) => item.id !== 'marketing' || canManageMarketing)
+  const shownMenu = menu.filter((item) => item.id !== 'owner' || owner).filter((item) => item.id !== 'procurement' || procurementAllowed).filter((item) => item.id !== 'production' || canManageProduction).filter((item) => item.id !== 'sales' || canManageSales).filter((item) => item.id !== 'accounting' || canManageAccounting).filter((item) => item.id !== 'hr' || canManageHR).filter((item) => item.id !== 'marketing' || canManageMarketing)
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -202,7 +204,7 @@ export default function App() {
       <nav className="side-nav" aria-label="Main navigation">
         {shownMenu.map((item) => <button key={item.id} className={`nav-item ${page === item.id ? 'nav-active' : ''}`} onClick={() => { setPage(item.id); setShowNav(false) }}><Icon name={item.icon}/><span>{item.label}</span>{item.id === 'products' && <span className="nav-count">{products.length}</span>}</button>)}
       </nav>
-      <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Icon name="shield"/></span><strong>Built for your team</strong><p>Secure access for Solid Rock operations.</p></div><button className="nav-item logout-button" onClick={signOut}><Icon name="logout"/><span>Sign out</span></button><div className="sidebar-foot">SOLID ROCK CLEANOPS <span>Â·</span> PHASE 7</div></div>
+      <div className="sidebar-bottom"><div className="help-card"><span className="help-icon"><Icon name="shield"/></span><strong>Built for your team</strong><p>Secure access for Solid Rock operations.</p></div><button className="nav-item logout-button" onClick={signOut}><Icon name="logout"/><span>Sign out</span></button><div className="sidebar-foot">SOLID ROCK CLEANOPS <span>Â·</span> PHASE 8</div></div>
     </aside>
 
     {showNav && <button className="nav-scrim" aria-label="Close navigation" onClick={() => setShowNav(false)}/>}
@@ -218,6 +220,7 @@ export default function App() {
         </div>
       </header>
       <div className="page-content">
+        {page === 'owner' && owner && <Suspense fallback={<div className="accounting-empty">Loading Owner workspaceâ€¦</div>}><Owner companyId={profile.company_id} userId={session.user.id} productId={productFilter === 'all' ? '' : productFilter} products={products} departments={departments} onOpenProcurement={() => setPage('procurement')} onError={setError} onNotice={setNotice}/></Suspense>}
         {error && <div className="toast toast-error" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss"><Icon name="close" size={16}/></button></div>}
         {notice && <div className="toast toast-success" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Dismiss"><Icon name="close" size={16}/></button></div>}
         {page === 'overview' && <OverviewPage company={company} profile={profile} products={products} filteredProducts={visibleProducts} busy={busy} onOpenProducts={() => setPage('products')} onAdd={() => setProductModal('new')} onSelect={(product) => { setSelectedProduct(product); setDetailTab('overview') }} owner={owner}/>}
@@ -266,7 +269,7 @@ function OverviewPage({ company, profile, products, filteredProducts, busy, onOp
     <section className="kpi-grid"><StatCard label="Active products" value={active.toString()} detail="Available for operations" icon="inventory_2" tone="blue"/><StatCard label="Paused products" value={paused.toString()} detail="Can be reactivated" icon="pause" tone="teal"/><StatCard label="Products in view" value={filteredProducts.length.toString()} detail="Matches the product filter" icon="soap" tone="violet"/><StatCard label="Currency" value="UGX" detail={company?.timezone ?? 'Africa/Kampala'} icon="calendar" tone="amber"/></section>
     <section className="section-heading"><div><h2>Product portfolio</h2><p>Your products, plans and status at a glance.</p></div><div className="button-row">{owner && <button className="primary-button compact-button" onClick={onAdd}><Icon name="plus" size={17}/> Add product</button>}<button className="quiet-button" onClick={onOpenProducts}>View all <Icon name="arrow" size={16}/></button></div></section>
     {busy && !products.length ? <div className="skeleton-card"/> : filteredProducts.length ? <div className="product-grid">{filteredProducts.slice(0, 3).map((product) => <ProductCard key={product.id} product={product} onClick={() => onSelect(product)}/>)}</div> : <EmptyState title="No products match this filter" description="Choose another product filter or add a product to the portfolio."/>}
-    <section className="section-heading lower-heading"><div><h2>Coming next</h2><p>New modules will keep using the same product-linked records.</p></div></section><div className="next-phase-strip"><div className="next-step"><span>08</span><div><strong>Owner dashboard</strong><small>Approvals, alerts and audit history</small></div><span className="coming-label">NEXT PHASE</span></div><div className="next-step"><span>09</span><div><strong>System-wide review</strong><small>Sample data, testing and polish</small></div><span className="coming-label">UPCOMING</span></div></div>
+    <section className="section-heading lower-heading"><div><h2>Coming next</h2><p>New modules will keep using the same product-linked records.</p></div></section><div className="next-phase-strip"><div className="next-step"><span>09</span><div><strong>System-wide review</strong><small>Sample data, testing and polish</small></div><span className="coming-label">NEXT PHASE</span></div></div>
   </>
 }
 
